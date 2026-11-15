@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 public final class TRCClientCommand {
     private static final String CLIENT_SUFFIX = "_client";
 
-    private static final SuggestionProvider<FabricClientCommandSource> MODS = (_, builder) ->
+    private static final SuggestionProvider<FabricClientCommandSource> MODS = (context, builder) ->
             SharedSuggestionProvider.suggest(clientMods(), builder);
 
     private static final SuggestionProvider<FabricClientCommandSource> SETTINGS = (context, builder) ->
@@ -58,7 +58,7 @@ public final class TRCClientCommand {
     };
 
     public static void register() {
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> build(dispatcher));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> build(dispatcher));
     }
 
     private static void build(@NotNull CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -107,7 +107,7 @@ public final class TRCClientCommand {
             ArgumentBuilder<FabricClientCommandSource, ?> builder = child.createBuilder();
             builder.requires(ignored -> true);
 
-            if (builder.getCommand() != null) builder.executes(_ -> 0);
+            if (builder.getCommand() != null) builder.executes(context -> 0);
 
             CommandNode<FabricClientCommandSource> copy = builder.build();
 
@@ -154,10 +154,10 @@ public final class TRCClientCommand {
         throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().create();
     }
 
-    private static void forward(@NotNull CommandContext<FabricClientCommandSource> context, @NotNull String line) {
+    private static void forward(@NotNull CommandContext<FabricClientCommandSource> context) {
         ClientPacketListener connection = context.getSource().getClient().getConnection();
 
-        if (connection != null) connection.send(new ServerboundChatCommandPacket(line));
+        if (connection != null) connection.send(new ServerboundChatCommandPacket("trc list"));
     }
 
 
@@ -180,7 +180,7 @@ public final class TRCClientCommand {
         }
 
         if (ClientSettingsCache.serverHasCore() && !ClientSettingsCache.sections().isEmpty()) {
-            forward(context, "trc list");
+            forward(context);
         }
 
         return mods.size();

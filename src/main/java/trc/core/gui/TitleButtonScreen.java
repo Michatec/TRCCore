@@ -2,6 +2,7 @@ package trc.core.gui;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import trc.core.TRCMinecraftClientCompat;
 import trc.core.settings.TRCGlobalSettingsScreen;
 
 public class TitleButtonScreen extends TRCGlobalSettingsScreen {
@@ -23,6 +24,9 @@ public class TitleButtonScreen extends TRCGlobalSettingsScreen {
      */
     @Override
     public void onClose() {
-        this.minecraft.setScreen(this.nativeScreen != null ? this.nativeScreen : this.parent);
+        TRCMinecraftClientCompat.setScreen(
+                this.minecraft,
+                this.nativeScreen != null ? this.nativeScreen : this.parent
+        );
     }
 }

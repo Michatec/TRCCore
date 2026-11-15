@@ -1,9 +1,7 @@
 package trc.core;
 
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
-
 import trc.core.settings.SettingsManager;
+import trc.core.platform.TRCPlatform;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -15,11 +13,10 @@ import org.jetbrains.annotations.Nullable;
 
 public final class AddonLoader {
 
-    private record Loaded(EntrypointContainer<ITRCAddon> container, ITRCAddon addon, Set<String> holders) {}
+    private record Loaded(TRCPlatform.Addon container, ITRCAddon addon, Set<String> holders) {}
 
     public static void run(@NotNull String entrypoint, @NotNull TRCLog log, SettingsManager.@NotNull Side side) {
-        List<EntrypointContainer<ITRCAddon>> containers =
-                FabricLoader.getInstance().getEntrypointContainers(entrypoint, ITRCAddon.class);
+        List<TRCPlatform.Addon> containers = TRCPlatform.services().addons(entrypoint);
 
         if (containers.isEmpty()) {
             SettingsManager.getSettingsManager().prepareForStart(side);
@@ -31,7 +28,7 @@ public final class AddonLoader {
 
         List<Loaded> initialised = new ArrayList<>();
 
-        for (EntrypointContainer<ITRCAddon> container : containers) {
+        for (TRCPlatform.Addon container : containers) {
             Loaded loaded = initialise(container, log);
 
             if (loaded != null) initialised.add(loaded);
@@ -60,12 +57,12 @@ public final class AddonLoader {
         }
     }
 
-    private static @Nullable Loaded initialise(@NotNull EntrypointContainer<ITRCAddon> container, @NotNull TRCLog log) {
+    private static @Nullable Loaded initialise(@NotNull TRCPlatform.Addon container, @NotNull TRCLog log) {
         String id = idOf(container);
         Set<String> before = registeredHolders();
 
         try {
-            ITRCAddon addon = container.getEntrypoint();
+            ITRCAddon addon = container.instance().get();
 
             log.info("Init mod: {} version {}", id, versionOf(container));
             addon.init();
@@ -116,12 +113,12 @@ public final class AddonLoader {
         }
     }
 
-    private static @NotNull String idOf(@NotNull EntrypointContainer<ITRCAddon> container) {
-        return container.getProvider().getMetadata().getId();
+    private static @NotNull String idOf(@NotNull TRCPlatform.Addon container) {
+        return container.id();
     }
 
-    private static @NotNull String versionOf(@NotNull EntrypointContainer<ITRCAddon> container) {
-        return container.getProvider().getMetadata().getVersion().getFriendlyString();
+    private static @NotNull String versionOf(@NotNull TRCPlatform.Addon container) {
+        return container.version();
     }
 
     private AddonLoader() {}

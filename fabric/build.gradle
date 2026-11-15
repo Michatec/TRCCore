@@ -1,0 +1,59 @@
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+version = rootProject.version
+group = rootProject.group
+
+base.archivesName = "${rootProject.archives_base_name}-fabric"
+
+sourceSets.main.java {
+	srcDirs = [
+			rootProject.file('src/main/java'),
+			file('src/main/java')
+	]
+}
+
+sourceSets.main.resources {
+	srcDirs = [rootProject.file('src/main/resources'), file('src/main/resources')]
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+}
+
+processResources {
+	def modVersion = project.version
+	def metadataProperties = [
+			version: modVersion,
+			minecraft_version_range: rootProject.minecraft_version_range,
+			fabric_loader_min_version: rootProject.loader_version,
+			fabric_api_min_version: rootProject.fabric_api_version.substring(0, rootProject.fabric_api_version.indexOf('+'))
+	]
+	inputs.properties metadataProperties
+	filesMatching('fabric.mod.json') {
+		expand metadataProperties
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+	options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+jar {
+	def projectName = project.name
+	inputs.property 'projectName', projectName
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_${projectName}" }
+	}
+}

@@ -106,7 +106,7 @@ public final class SettingsSnapshot {
                         Setting setting = SettingsManager.gson().fromJson(entry, Setting.class);
 
                         if (setting != null) settings.add(setting);
-                    } catch (RuntimeException _) {
+                    } catch (RuntimeException ignoredException) {
                     }
                 }
             }

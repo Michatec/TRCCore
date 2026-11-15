@@ -1,9 +1,8 @@
 package trc.core.net;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-
 import net.minecraft.client.Minecraft;
 
+import trc.core.platform.TRCClientPlatform;
 import trc.core.settings.BoolSetting;
 import trc.core.settings.ChoiceSetting;
 import trc.core.settings.IntSetting;
@@ -23,22 +22,20 @@ public final class ClientSettingsCache {
 
     private static List<SettingsSnapshot.Section> sections = new ArrayList<>();
     private static @Nullable Listener listener;
+    private static boolean serverPresent;
 
 
     public static @NotNull List<SettingsSnapshot.Section> sections() { return sections; }
 
     public static boolean serverHasCore() {
-        try {
-            return ClientPlayNetworking.canSend(SettingsEditPayload.TYPE);
-        } catch (IllegalStateException e) {
-            return false;
-        }
+        return serverPresent;
     }
 
     public static void setListener(@Nullable Listener screen) { listener = screen; }
 
 
     public static void accept(@NotNull SettingsSyncPayload payload) {
+        serverPresent = true;
         List<SettingsSnapshot.Section> incoming = payload.allowed()
                 ? SettingsSnapshot.decode(payload.json())
                 : new ArrayList<>();
@@ -55,6 +52,7 @@ public final class ClientSettingsCache {
     }
 
     public static void clear() {
+        serverPresent = false;
         boolean wasEmpty = sections.isEmpty();
         sections = new ArrayList<>();
 
@@ -75,7 +73,7 @@ public final class ClientSettingsCache {
     public static void requestRefresh() {
         if (!serverHasCore()) return;
 
-        ClientPlayNetworking.send(SettingsRefreshPayload.INSTANCE);
+        TRCClientPlatform.services().sendToServer(SettingsRefreshPayload.INSTANCE);
     }
 
     private static void send(String modId, @NotNull Setting setting, boolean preview) {
@@ -89,7 +87,7 @@ public final class ClientSettingsCache {
 
         if (value == null || !serverHasCore()) return;
 
-        ClientPlayNetworking.send(new SettingsEditPayload(modId, setting.id, value, preview));
+        TRCClientPlatform.services().sendToServer(new SettingsEditPayload(modId, setting.id, value, preview));
     }
 
 

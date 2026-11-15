@@ -1,0 +1,78 @@
+plugins {
+	id 'net.neoforged.moddev'
+	id 'maven-publish'
+}
+
+version = rootProject.version
+group = rootProject.group
+
+base.archivesName = "${rootProject.mod_id}-neoforge"
+
+sourceSets.main.java {
+	srcDirs = [
+			rootProject.file('src/main/java'),
+			file('src/main/java')
+	]
+}
+
+sourceSets.main.resources {
+	srcDirs = [rootProject.file('src/main/resources'), file('src/main/resources')]
+}
+
+neoForge {
+	version = rootProject.neo_version
+	runs {
+		neoforgeClient {
+			client()
+		}
+		neoforgeServer {
+			server()
+			programArgument '--nogui'
+		}
+	}
+	mods {
+		'trc_core' {
+			sourceSet(sourceSets.main)
+		}
+	}
+}
+
+tasks.withType(ProcessResources).configureEach {
+	def properties = [
+			version: project.version,
+			minecraft_version: rootProject.minecraft_version,
+			neo_version: rootProject.neo_version
+	]
+	inputs.properties properties
+	filesMatching('META-INF/neoforge.mods.toml') {
+		expand properties
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+	options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+jar {
+	def projectName = project.name
+	inputs.property 'projectName', projectName
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_${projectName}" }
+	}
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+		}
+	}
+}

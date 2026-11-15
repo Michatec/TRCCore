@@ -1,10 +1,5 @@
 package trc.core.net;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,6 +17,7 @@ import trc.core.settings.SettingsAudit;
 import trc.core.settings.IntSetting;
 import trc.core.settings.Setting;
 import trc.core.settings.SettingsManager;
+import trc.core.platform.TRCPlatform;
 import trc.core.settings.StringSetting;
 
 import java.util.ArrayList;
@@ -48,42 +44,36 @@ public final class TRCCoreNetworking {
     private static String lastStructure = "";
 
     public static void registerPayloads() {
-        PayloadTypeRegistry.clientboundPlay().registerLarge(
-                SettingsSyncPayload.TYPE, SettingsSyncPayload.CODEC, SettingsSyncPayload.MAX_JSON_LENGTH);
-        PayloadTypeRegistry.serverboundPlay().register(
-                SettingsEditPayload.TYPE, SettingsEditPayload.CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(
-                SettingsRefreshPayload.TYPE, SettingsRefreshPayload.CODEC);
+        TRCPlatform.services().registerPayloads();
     }
 
     public static void registerServerHandlers() {
-        ServerPlayNetworking.registerGlobalReceiver(SettingsEditPayload.TYPE, (payload, context) -> {
+        TRCPlatform.services().onServerPayloads(
+                (server, player, payload) -> RequestLimiter.submit(server, player,
+                        "refresh", () -> refresh(server, player)),
+                (server, player, payload) -> {
             if (payload == SettingsEditPayload.INVALID) return;
 
-            RequestLimiter.submit(context.server(), context.player(),
+            RequestLimiter.submit(server, player,
                     "edit\n" + payload.modId() + "\n" + payload.settingId(),
-                    () -> applyEdit(context.server(), context.player(), payload));
+                    () -> applyEdit(server, player, payload));
         });
 
-        ServerPlayNetworking.registerGlobalReceiver(SettingsRefreshPayload.TYPE,
-                (_, context) -> RequestLimiter.submit(context.server(), context.player(),
-                        "refresh", () -> refresh(context.server(), context.player())));
+        TRCPlatform.services().onPlayerJoin((server, player) -> {
+            SettingsAccessList.reconcile(player.nameAndId());
 
-        ServerPlayConnectionEvents.JOIN.register((listener, _, server) -> {
-            SettingsAccessList.reconcile(listener.getPlayer().nameAndId());
-
-            sendTo(server, listener.getPlayer());
+            sendTo(server, player);
 
             refreshRights(server);
         });
 
-        ServerPlayConnectionEvents.DISCONNECT.register((listener, _) -> {
-            lastRights.remove(listener.getPlayer().getUUID());
-            RequestLimiter.forget(listener.getPlayer().getUUID());
+        TRCPlatform.services().onPlayerDisconnect(player -> {
+            lastRights.remove(player.getUUID());
+            RequestLimiter.forget(player.getUUID());
         });
 
-        ServerTickEvents.END_SERVER_TICK.register(RequestLimiter::drain);
-        ServerTickEvents.END_SERVER_TICK.register(TRCCoreNetworking::checkForChanges);
+        TRCPlatform.services().onServerTick(RequestLimiter::drain);
+        TRCPlatform.services().onServerTick(TRCCoreNetworking::checkForChanges);
     }
 
     private static void refresh(@NotNull MinecraftServer server, @NotNull ServerPlayer player) {
@@ -241,9 +231,9 @@ public final class TRCCoreNetworking {
             server.getCommands().sendCommands(player);
         }
 
-        if (!ServerPlayNetworking.canSend(player, SettingsSyncPayload.TYPE)) return;
+        if (!TRCPlatform.services().canSendToClient(player, SettingsSyncPayload.TYPE)) return;
 
-        ServerPlayNetworking.send(player, new SettingsSyncPayload(allowed,
+        TRCPlatform.services().sendToClient(player, new SettingsSyncPayload(allowed,
                 manage,
                 SettingsSnapshot.encode(buildSnapshot(server, player))));
     }

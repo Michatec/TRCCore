@@ -1,15 +1,15 @@
 package trc.core;
 
-import net.fabricmc.loader.api.FabricLoader;
+import trc.core.platform.TRCPlatform;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,14 +52,15 @@ public final class CoreLanguage {
     }
 
     private static @NotNull Optional<Map<String, String>> read(@NotNull String code) {
-        Optional<Path> path = FabricLoader.getInstance().getModContainer(TRCCore.MOD_ID)
-                .flatMap(container -> container.findPath("assets/" + TRCCore.MOD_ID + "/lang/" + code + ".json"));
+        try {
+            Optional<InputStream> resource = TRCPlatform.services().openResource(
+                    TRCCore.MOD_ID, "assets/" + TRCCore.MOD_ID + "/lang/" + code + ".json");
+            if (resource.isEmpty()) return Optional.empty();
 
-        if (path.isEmpty() || !Files.isRegularFile(path.get())) return Optional.empty();
-
-        try (Reader reader = Files.newBufferedReader(path.get(), StandardCharsets.UTF_8)) {
-            Map<String, String> map = GSON.fromJson(reader, MAP_TYPE);
-            return Optional.of(map == null ? Map.of() : Map.copyOf(map));
+            try (InputStream stream = resource.get(); Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                Map<String, String> map = GSON.fromJson(reader, MAP_TYPE);
+                return Optional.of(map == null ? Map.of() : Map.copyOf(map));
+            }
         } catch (Exception e) {
             TRCLog.CORE.warn("Could not read Core's lang file {}: {}", code, e.getMessage());
             return Optional.of(Map.of());

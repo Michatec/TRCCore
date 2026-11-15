@@ -3,7 +3,8 @@
   "package": "trc.core.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "ServerGamePacketListenerImplMixin"
+    "ServerGamePacketListenerImplMixin",
+    "ServerCommandSuggestionsProviderMixin"
   ],
   "client": [
     "ClientPacketListenerMixin",

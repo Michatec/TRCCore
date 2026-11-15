@@ -1,57 +1,39 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+	id 'base'
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.neoforged.moddev' version "${moddev_version}" apply false
 }
 
 version = project.mod_version
 group = project.maven_group
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	
-}
-
-processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version
+allprojects {
+	repositories {
+		maven { url = 'https://maven.fabricmc.net/' }
+		maven { url = 'https://maven.neoforged.net/releases' }
+		mavenCentral()
 	}
 }
 
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = 25
+if (project.minecraft_version != '26.1') {
+	throw new GradleException("Build the universal artifact against Minecraft 26.1; do not override minecraft_version")
+}
+ext.minecraft_version_range = ">=26.1 <26.4"
+
+tasks.named('build') {
+	dependsOn ':fabric:build', ':neoforge:build', 'universalJar'
 }
 
-java {
-	withSourcesJar()
+tasks.register('universalJar', Jar) {
+	dependsOn ':fabric:jar', ':neoforge:jar'
+	archiveBaseName = "${project.archives_base_name}-universal"
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
-
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-}
-
-jar {
-	def projectName = project.name
-	inputs.property "projectName", projectName
-
-	from("LICENSE") {
-		rename { "${it}_$projectName"}
+	from({ zipTree(project(':fabric').tasks.named('jar').get().archiveFile.get().asFile) }) {
+		exclude 'META-INF/MANIFEST.MF'
 	}
-}
-
-publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			from components.java
-		}
+	from({ zipTree(project(':neoforge').tasks.named('jar').get().archiveFile.get().asFile) }) {
+		exclude 'META-INF/MANIFEST.MF'
 	}
 }

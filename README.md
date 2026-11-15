@@ -7,9 +7,25 @@ Instead of managing settings for each TRC mod individually, this core library br
 ### Information
 - Dependency: This mod does not add standalone content by itself, but it is strictly required for other TRC mods (such as Always Open Chests) to function.
 
-- Side Compatibility: Works seamlessly on both client and server environments.
+- Side Compatibility: Designed for client and server environments.
 
-- Version Compatibility: Currently only Fabric and Mc-version 26+
+## Loader builds
+Shared code and resources live in `src/main`. NeoForge-specific code and resources live in `neoforge/src/main`, and Fabric-specific code and resources live in `fabric/src/main`. Import the root Gradle project in IntelliJ to have both loader modules and their dependencies available at once:
+
+Minecraft 26.1, 26.2, and 26.3 use one build per loader (Java 25). The shared artifact is compiled against 26.1 and uses runtime-compatible Minecraft calls where the APIs changed. Run `gradlew.bat build` once to create the Fabric and NeoForge artifacts and a combined universal JAR at `build/libs/trc-core-universal-1.3.jar`. The universal JAR includes metadata for both loaders; install it with the matching loader and its Minecraft-compatible dependencies (Fabric API or NeoForge). The separate loader JARs remain available in their respective `build/libs` directories.
+
+To build only one loader, replace `build` with `:fabric:build` or `:neoforge:build`. Artifacts are in the corresponding module's `build/libs` directory.
+
+NeoForge requires the mod id `trc_core` (Fabric keeps `trc-core`); use the matching id when declaring TRC-Core as a dependency for each loader.
+
+For NeoForge development, start the client or dedicated server with
+`gradlew :neoforge:runNeoforgeClient` or `gradlew.bat :neoforge:runNeoforgeServer`.
+For Fabric development, start the client with `gradlew.bat :fabric:runClient`.
+
+NeoForge add-ons register an `ITRCAddonProvider` in
+`META-INF/services/trc.core.ITRCAddonProvider`. Each provider supplies its add-on id,
+version, entrypoint (`trc_addon` or `trc_addon_client`) and `ITRCAddon` instance.
+Fabric add-ons continue to use the `trc_addon` and `trc_addon_client` Fabric entrypoints.
 
 ## Opening the settings
 - Main menu: the button with the TRC icon, left of "Singleplayer", opens the settings screen

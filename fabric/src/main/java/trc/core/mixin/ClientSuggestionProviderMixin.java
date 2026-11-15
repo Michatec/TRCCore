@@ -23,7 +23,7 @@ abstract class ClientSuggestionProviderMixin {
     private void trc$addOwnSuggestions(CommandContext<?> context,
                                        CallbackInfoReturnable<CompletableFuture<Suggestions>> info) {
         CompletableFuture<Suggestions> combined = TRCClientCommand.withOwnSuggestions(
-                context.getInput(), (FabricClientCommandSource) (Object) this, info.getReturnValue());
+                context.getInput(), (FabricClientCommandSource) this, info.getReturnValue());
 
         if (combined != null) info.setReturnValue(combined);
     }

@@ -1,6 +1,6 @@
 package trc.core.settings;
 
-import net.fabricmc.loader.api.FabricLoader;
+import trc.core.platform.TRCPlatform;
 
 import net.minecraft.network.chat.Component;
 
@@ -39,7 +39,7 @@ public class SettingsManager {
     private static SettingsManager settingsManager;
 
     private SettingsManager() {
-        this.configFolder = FabricLoader.getInstance().getGameDir().resolve("config/trc-settings");
+        this.configFolder = TRCPlatform.services().gameDirectory().resolve("config/trc-settings");
 
         try {
             Files.createDirectories(configFolder);

@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="trc_core"
+version="${version}"
+displayName="TRC Core & Libs"
+logoFile="assets/trc-core/icon.png"
+iconFile="assets/trc-core/icon.png"
+authors="TRC-AI"
+description='''The central library, GUI, settings, and framework for TRC-AI mods.'''
+
+[[mixins]]
+config="trc-core-neoforge.mixins.json"
+
+[[dependencies.trc_core]]
+modId="neoforge"
+type="required"
+versionRange="[26.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.trc_core]]
+modId="minecraft"
+type="required"
+versionRange="[26.1,26.4)"
+ordering="NONE"
+side="BOTH"

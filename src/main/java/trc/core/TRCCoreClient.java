@@ -1,40 +1,29 @@
 package trc.core;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-
-import com.mojang.blaze3d.platform.InputConstants;
-
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-import trc.core.command.TRCClientCommand;
+import trc.core.platform.TRCClientPlatform;
 import trc.core.command.CommandNotice;
 import trc.core.net.ClientSettingsCache;
 import trc.core.net.SettingsSyncPayload;
 import trc.core.settings.SettingsManager;
 import trc.core.settings.TRCGlobalSettingsScreen;
 
-import org.lwjgl.glfw.GLFW;
-
 import static trc.core.TRCCore.MOD_ID;
 
-public class TRCCoreClient implements ClientModInitializer {
+public class TRCCoreClient {
     public static KeyMapping settingsKey;
 
-    @Override
     public void onInitializeClient() {
 
-        ClientPlayNetworking.registerGlobalReceiver(SettingsSyncPayload.TYPE, (payload, _) -> { if (payload != SettingsSyncPayload.INVALID) ClientSettingsCache.accept(payload); });
+        TRCClientPlatform.services().onClientSync(payload -> {
+            if (payload != SettingsSyncPayload.INVALID) ClientSettingsCache.accept(payload);
+        });
 
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message, _) -> {
+        TRCClientPlatform.services().onAllowGameMessage(message -> {
             if (!(message.getContents() instanceof TranslatableContents translatable)) return true;
 
             String key = translatable.getKey();
@@ -47,30 +36,26 @@ public class TRCCoreClient implements ClientModInitializer {
 
         SettingsManager.getSettingsManager().register(TRCCoreClientSettings.INSTANCE);
 
-        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> ClientSettingsCache.clear());
+        TRCClientPlatform.services().onClientDisconnect(ClientSettingsCache::clear);
 
-        TRCClientCommand.register();
+        TRCClientPlatform.services().registerClientCommands();
 
-        KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+        KeyMapping.Category category = TRCClientPlatform.services().createKeyMappingCategory(
                 Identifier.fromNamespaceAndPath(MOD_ID, "trc-core")
         );
 
-        settingsKey = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping(
-                        "key.trc-core.settings",
-                        InputConstants.Type.KEYSYM,
-                        GLFW.GLFW_KEY_U,
-                        CATEGORY
-                )
-        );
+        settingsKey = TRCMinecraftClientCompat.createKeyMapping("key.trc-core.settings", category);
+        TRCClientPlatform.services().registerKeyMapping(settingsKey, category);
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (settingsKey.consumeClick()) client.setScreen(new TRCGlobalSettingsScreen(Component.empty()));
+        TRCClientPlatform.services().onClientTick(client -> {
+            while (settingsKey.consumeClick()) {
+                TRCMinecraftClientCompat.setScreen(client, new TRCGlobalSettingsScreen(Component.empty()));
+            }
 
             SettingsManager.getSettingsManager().tick(SettingsManager.Side.CLIENT);
         });
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> SettingsManager.getSettingsManager().flush(SettingsManager.Side.CLIENT));
+        TRCClientPlatform.services().onClientStopping(() -> SettingsManager.getSettingsManager().flush(SettingsManager.Side.CLIENT));
 
         AddonLoader.run("trc_addon_client", TRCLog.CLIENT, SettingsManager.Side.CLIENT);
     }

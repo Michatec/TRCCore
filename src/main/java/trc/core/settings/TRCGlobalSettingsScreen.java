@@ -2,8 +2,6 @@ package trc.core.settings;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.fabricmc.loader.api.FabricLoader;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -20,6 +18,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 
+import trc.core.platform.TRCPlatform;
 import trc.core.TRCCore;
 import trc.core.TRCCoreClient;
 import trc.core.TRCCoreClientSettings;
@@ -101,7 +100,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
         this.titleWidget = this.addRenderableWidget(new StringWidget(this.screenTitle(), this.font));
 
         this.searchButton = this.addRenderableWidget(
-                SpriteIconButton.builder(Component.translatable("menu.trc-core.search"), _ -> this.toggleSearch(), true)
+                SpriteIconButton.builder(Component.translatable("menu.trc-core.search"), button -> this.toggleSearch(), true)
                         .size(SEARCH_BUTTON_SIZE, SEARCH_BUTTON_SIZE)
                         .sprite(SEARCH_SPRITE, 15, 15)
                         .build());
@@ -110,7 +109,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
 
         for (SideFilter filter : SideFilter.values()) {
             SpriteIconButton button = this.addRenderableWidget(
-                    SpriteIconButton.builder(filter.tooltip, _ -> this.cycleSideFilter(), true)
+                    SpriteIconButton.builder(filter.tooltip, ignoredButton -> this.cycleSideFilter(), true)
                             .size(SEARCH_BUTTON_SIZE, SEARCH_BUTTON_SIZE)
                             .sprite(filter.sprite, FILTER_ICON_SIZE, FILTER_ICON_SIZE)
                             .build());
@@ -355,7 +354,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
     private record SettingSink(Consumer<Setting> preview, Consumer<Setting> commit, Predicate<Setting> resettable) {
 
         static @NotNull SettingSink local(@NotNull ISettingsHolder holder) {
-            return new SettingSink(_ -> holder.onSettingsChanged(), _ -> commitLocal(holder),
+            return new SettingSink(ignored -> holder.onSettingsChanged(), ignored -> commitLocal(holder),
                     setting -> !setting.isDefault());
         }
 
@@ -442,7 +441,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
                 continue;
             }
 
-            sections.computeIfAbsent(sortKey(raw), _ -> new ArrayList<>())
+            sections.computeIfAbsent(sortKey(raw), ignoredKey -> new ArrayList<>())
                     .add(new Section(sectionTitle(raw.displayName(), raw.client()), visible, raw.sink(),
                             raw.client() ? null : raw.modId()));
         }
@@ -561,10 +560,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
     }
 
     private static @NotNull String displayName(String modId) {
-        return FabricLoader.getInstance()
-                .getModContainer(modId)
-                .map(container -> container.getMetadata().getName())
-                .orElse(modId);
+        return TRCPlatform.services().modName(modId);
     }
 
 
@@ -714,7 +710,7 @@ public class TRCGlobalSettingsScreen extends Screen implements ClientSettingsCac
                                             @NotNull SettingSink sink, @NotNull Runnable redrawMain) {
         SpriteIconButton reset = SpriteIconButton.builder(
                         Component.translatable("menu.trc-core.reset"),
-                        _ -> {
+                        button -> {
                             setting.reset();
                             redrawMain.run();
                             sink.commit().accept(setting);

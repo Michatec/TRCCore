@@ -1,6 +1,6 @@
 package trc.core.command;
 
-import net.fabricmc.loader.api.FabricLoader;
+import trc.core.platform.TRCPlatform;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -165,10 +165,7 @@ public final class SettingsCommand {
                 ? modId.substring(0, modId.length() - CLIENT_SUFFIX.length())
                 : modId;
 
-        return FabricLoader.getInstance()
-                .getModContainer(owner)
-                .map(container -> container.getMetadata().getName())
-                .orElse(owner);
+        return TRCPlatform.services().modName(owner);
     }
 
     public static @NotNull Component listHeading(@NotNull MutableComponent text) {

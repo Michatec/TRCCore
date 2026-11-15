@@ -6,8 +6,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -22,6 +20,7 @@ import trc.core.net.TRCCoreNetworking;
 import trc.core.settings.ISettingsHolder;
 import trc.core.settings.Setting;
 import trc.core.settings.SettingsAudit;
+import trc.core.platform.TRCPlatform;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,10 +53,10 @@ public final class TRCServerCommand {
     };
 
     public static void register() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> build(dispatcher));
+        TRCPlatform.services().onServerCommands(TRCServerCommand::build);
     }
 
-    private static void build(@NotNull CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void build(@NotNull CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("trc")
                 .requires(source -> mayEdit(source) || AccessCommand.maySetPermissions(source))
                 .then(Commands.argument("mod", StringArgumentType.word())

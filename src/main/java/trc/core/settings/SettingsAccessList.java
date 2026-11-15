@@ -1,6 +1,6 @@
 package trc.core.settings;
 
-import net.fabricmc.loader.api.FabricLoader;
+import trc.core.platform.TRCPlatform;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -243,7 +243,7 @@ public final class SettingsAccessList {
 
 
     private static @NotNull Path folder() {
-        return FabricLoader.getInstance().getGameDir().resolve("config/trc-settings");
+        return TRCPlatform.services().gameDirectory().resolve("config/trc-settings");
     }
 
     public static void load() {

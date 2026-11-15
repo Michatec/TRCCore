@@ -21,7 +21,8 @@ import java.util.concurrent.CompletableFuture;
 abstract class ServerGamePacketListenerImplMixin {
 
     @WrapOperation(method = "handleCustomCommandSuggestions", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/brigadier/CommandDispatcher;getCompletionSuggestions(Lcom/mojang/brigadier/ParseResults;)Ljava/util/concurrent/CompletableFuture;"))
+            target = "Lcom/mojang/brigadier/CommandDispatcher;getCompletionSuggestions(Lcom/mojang/brigadier/ParseResults;)Ljava/util/concurrent/CompletableFuture;"),
+            require = 0)
     private CompletableFuture<Suggestions> trc$onlyUsableSuggestions(CommandDispatcher<CommandSourceStack> dispatcher,
                                                                      ParseResults<CommandSourceStack> parse,
                                                                      Operation<CompletableFuture<Suggestions>> original) {

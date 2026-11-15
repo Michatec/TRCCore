@@ -1,6 +1,7 @@
 package trc.core.mixin;
 
 import net.minecraft.client.gui.components.SpriteIconButton;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -11,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import trc.core.TRCCore;
+import trc.core.TRCMinecraftClientCompat;
 import trc.core.gui.TitleButtonScreen;
 
 @Mixin(TitleScreen.class)
@@ -34,7 +36,8 @@ public abstract class TitleScreenMixin extends Screen {
 
         SpriteIconButton button = SpriteIconButton.builder(
                         Component.translatable("menu.trc-core.settings"),
-                        _ -> this.minecraft.setScreen(
+                        ignoredButton -> TRCMinecraftClientCompat.setScreen(
+                                Minecraft.getInstance(),
                                 new TitleButtonScreen(this, this)
                         ),
                         true

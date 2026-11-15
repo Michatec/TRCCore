@@ -28,6 +28,6 @@ abstract class ClientPacketListenerMixin {
 
     @Inject(method = "handleCommands", at = @At("RETURN"))
     private void trc$graftClientCommands(ClientboundCommandsPacket packet, CallbackInfo info) {
-        TRCClientCommand.graft(this.commands, (FabricClientCommandSource) (Object) this.suggestionsProvider);
+        TRCClientCommand.graft(this.commands, (FabricClientCommandSource) this.suggestionsProvider);
     }
 }
